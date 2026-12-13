@@ -14,7 +14,9 @@ It highlights:
   `none`, and `step` after a range (`99..=0 step -1`; elsewhere it is a
   name).
 - **Names at declarations**: functions and methods after `branch`, trees,
-  traits and kinds after their keyword, constants after `root`.
+  traits and kinds after their keyword, constants after `root`, variables
+  after `plant`, and each name a tuple is taken apart into
+  (`plant (q, r) = ...`, `root (LOW, HIGH) = ...`).
 - **Types and built-ins**: `int`, `str`, `list`, `map`, ...; the built-in
   functions (`drop`, `ask`, `len`, ...); conversions such as `int(text)`;
   the built-in error trees (`ValueError`, `IOError`, ...); `self` and
@@ -25,7 +27,8 @@ It highlights:
   `{x:>{width}.{digits}f}`); `"""` strings across lines; raw strings
   (`r"C:\dir\"`, `r"""..."""`), with no escapes or interpolation.
 - **Numbers** in every form (`1_000`, `0xFF`, `0o755`, `0b1010`, `6.022e23`),
-  operators and punctuation.
+  and a tuple's item by number (`pair.0`; `nested.0.1` is two items, not
+  a float), operators and punctuation.
 - **Comments**: `#` lines (`Comment.Single`), `#[ ... ]#` block comments,
   nested and across lines (`Comment.Multiline`), and `##` doc comments
   (`String.Doc`, as Pygments' Rust and Nim lexers have them).
