@@ -20,7 +20,9 @@ It highlights:
   `super`.
 - **Strings** with escapes (`\n`, `\{`, `\u{1F351}`) and `{interpolation}`,
   whose expression is highlighted like any other code, with format specs
-  (`{total:.2}`, `{n:>5}`); `"""` strings across lines.
+  (`{total:.2}`, `{n:>5}`, and a width or precision from an expression,
+  `{x:>{width}.{digits}f}`); `"""` strings across lines; raw strings
+  (`r"C:\dir\"`, `r"""..."""`), with no escapes or interpolation.
 - **Numbers** in every form (`1_000`, `0xFF`, `0o755`, `0b1010`, `6.022e23`),
   operators and punctuation.
 - **Comments**: `#` lines (`Comment.Single`), `#[ ... ]#` block comments,

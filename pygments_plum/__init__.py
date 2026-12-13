@@ -6,8 +6,9 @@
 
     The rules follow the reference lexer in plumlang/plumlang
     (src/lexer/lexer.c): its keyword table, number forms, strings with
-    ``{...}`` interpolation and ``:format`` specs, ``\"\"\"`` strings that
-    span lines, ``#`` line comments, ``##`` doc comments and ``#[ ... ]#``
+    ``{...}`` interpolation and ``:format`` specs (whose width or precision
+    may be a nested ``{expr}``), ``\"\"\"`` strings that span lines, raw
+    ``r"..."`` and ``r\"\"\"...\"\"\"`` strings, ``#`` line comments, ``##`` doc comments and ``#[ ... ]#``
     block comments, which nest.
 
     Where the compiler reports an error (``&&``, ``;``, ``'single'``
@@ -79,6 +80,13 @@ class PlumLexer(RegexLexer):
             # `##` lines document the declaration after them; `###` doesn't.
             (r"##(?!#)[^\n]*", String.Doc),
             (r"#[^\n]*", Comment.Single),
+
+            # Raw strings: `r` right before the quote, at the start of a
+            # token (`bar"x"` is a name and a string). No escapes and no
+            # interpolation; `r"..."` ends at the next `"`, so `r"C:\dir\"`
+            # is complete.
+            (r'(r)(""")', bygroups(String.Affix, String.Double), "raw-tdqs"),
+            (r'(r)(")', bygroups(String.Affix, String.Double), "raw-dqs"),
 
             # Strings. `"""` first, so it isn't read as an empty string.
             (r'"""', String.Double, "tdqs"),
@@ -174,12 +182,37 @@ class PlumLexer(RegexLexer):
             (r'[^"\\{]+', String.Double),
             (r'"', String.Double),
         ],
+        "raw-dqs": [
+            (r'"', String.Double, "#pop"),
+            # Like `"...`, a raw string can't span lines.
+            (r"\n", Whitespace, "#pop"),
+            (r'[^"\n]+', String.Double),
+        ],
+        "raw-tdqs": [
+            (r'"""', String.Double, "#pop"),
+            (r'[^"]+', String.Double),
+            (r'"', String.Double),
+        ],
         # Inside `{...}` in a string: an ordinary expression. A `:` at the
         # top level of the interpolation starts a format spec, which runs
         # to the `}` (or a quote or newline): "{x:>5}", "{total:.2}".
         "interp": [
             (r"\}", String.Interpol, "#pop"),
-            (r':[^}"\n]*', String.Interpol),
+            (r":", String.Interpol, "format"),
+            (r"[(\[{]", Punctuation, "interp-nested"),
+            include("expr"),
+        ],
+        # A format spec. A nested `{expr}` gives the width or precision,
+        # "{x:>{w}.{p + 1}f}"; the `}` after the spec closes the
+        # interpolation too.
+        "format": [
+            (r'[^{}"\n]+', String.Interpol),
+            (r"\{", String.Interpol, "format-expr"),
+            (r"\}", String.Interpol, "#pop:2"),
+            default("#pop"),
+        ],
+        "format-expr": [
+            (r"\}", String.Interpol, "#pop"),
             (r"[(\[{]", Punctuation, "interp-nested"),
             include("expr"),
         ],
