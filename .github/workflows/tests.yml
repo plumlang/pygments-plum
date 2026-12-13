@@ -85,8 +85,15 @@ jobs:
         run: python -m pytest -q tests/test_examples.py
 
       # plumlang's tests/highlight/ from main: every keyword, and every token
-      # of sample.plum as `plum tokens` reads it.
-      - uses: plumlang/setup-plum@v1
+      # of sample.plum as `plum tokens` reads it. `plum` is built from the
+      # same checkout, not taken from the latest release, so the sample and
+      # the lexer that reads it always agree (new syntax lands in the sample
+      # on main before it is released).
+      - name: Build plum from the checkout
+        run: |
+          make -C plumlang -j2
+          plumlang/plum --version
+          echo "$GITHUB_WORKSPACE/plumlang" >> "$GITHUB_PATH"
 
       - name: The shared highlighting sample
         env:

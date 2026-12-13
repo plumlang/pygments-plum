@@ -337,3 +337,99 @@ def test_operators_longest_first():
     code = "// //= ** **= << <<= >> >>= == != <= >= -> => ?. ?? .. ..= += %= ^= ~"
     tokens = [(t, v) for t, v in PlumLexer().get_tokens(code) if not v.isspace()]
     assert tokens == [(Operator, op) for op in code.split()]
+
+
+# Plumlang 2.4: raw strings, nested format widths, one-line match arms
+
+
+def test_raw_string_has_no_escapes_or_interpolation():
+    assert lex(r'plant p = r"^\d+{2,3} # not a comment"') == [
+        (Keyword.Declaration, "plant"),
+        (Name.Variable, "p"),
+        (Operator, "="),
+        (String.Affix, "r"),
+        (String.Double, r'"^\d+{2,3} # not a comment"'),
+    ]
+
+
+def test_raw_string_ends_at_the_next_quote():
+    assert lex(r'drop(r"C:\plum\", x)') == [
+        (Name.Builtin, "drop"),
+        (Punctuation, "("),
+        (String.Affix, "r"),
+        (String.Double, r'"C:\plum\"'),
+        (Punctuation, ","),
+        (Name, "x"),
+        (Punctuation, ")"),
+    ]
+
+
+def test_raw_string_does_not_span_lines():
+    assert lex('r"open\nplant x = 1')[2] == (Keyword.Declaration, "plant")
+
+
+def test_raw_triple_quoted_string():
+    code = 'r"""\n    {"a": "b"} \\n ""\n    """\ndrop(1)'
+    tokens = lex(code)
+    assert tokens[:2] == [
+        (String.Affix, "r"),
+        (String.Double, '"""\n    {"a": "b"} \\n ""\n    """'),
+    ]
+    assert tokens[2] == (Name.Builtin, "drop")
+
+
+def test_r_is_only_a_prefix_at_the_start_of_a_token():
+    assert lex('bar"x"') == [(Name, "bar"), (String.Double, '"x"')]
+    assert lex('r + "x"')[0] == (Name, "r")
+
+
+def test_format_width_from_an_expression():
+    assert lex('"{x:>{w}.{p + 2}f}|{y:{w * 2}}"') == [
+        (String.Double, '"'),
+        (String.Interpol, "{"),
+        (Name, "x"),
+        (String.Interpol, ":>{"),
+        (Name, "w"),
+        (String.Interpol, "}.{"),
+        (Name, "p"),
+        (Operator, "+"),
+        (Number.Integer, "2"),
+        (String.Interpol, "}f}"),
+        (String.Double, "|"),
+        (String.Interpol, "{"),
+        (Name, "y"),
+        (String.Interpol, ":{"),
+        (Name, "w"),
+        (Operator, "*"),
+        (Number.Integer, "2"),
+        (String.Interpol, "}}"),
+        (String.Double, '"'),
+    ]
+
+
+def test_format_width_with_brackets():
+    tokens = lex('"{x:<{sizes[0]}} end"')
+    assert (Punctuation, "[") in tokens
+    assert tokens[-1] == (String.Double, ' end"')
+
+
+def test_one_line_match_arms():
+    assert lex('match n { 0 => "none", 1, 2 => "few", else => "many", }') == [
+        (Keyword, "match"),
+        (Name, "n"),
+        (Punctuation, "{"),
+        (Number.Integer, "0"),
+        (Operator, "=>"),
+        (String.Double, '"none"'),
+        (Punctuation, ","),
+        (Number.Integer, "1"),
+        (Punctuation, ","),
+        (Number.Integer, "2"),
+        (Operator, "=>"),
+        (String.Double, '"few"'),
+        (Punctuation, ","),
+        (Keyword, "else"),
+        (Operator, "=>"),
+        (String.Double, '"many"'),
+        (Punctuation, ",}"),
+    ]

@@ -79,13 +79,23 @@ def types_by_offset(text):
 def hashes(text):
     """Offsets of the `#`s that start comments, of those in strings, and of
     every character of block comments: following strings, escapes, \"\"\"
-    strings, {interpolation} with nested brackets and nested #[ ]#."""
+    strings, raw strings, {interpolation} with nested brackets and nested
+    #[ ]#."""
     comments, in_strings, in_blocks, mode = [], [], set(), []
     i = 0
     while i < len(text):
         c, top = text[i], (mode[-1] if mode else None)
         if c == "\n":
-            if top == "s":
+            if top in ("s", "r"):
+                mode.pop()
+        elif top in ("r", "R"):
+            # Raw strings: no escapes, no interpolation.
+            if c == "#":
+                in_strings.append(i)
+            elif top == "R" and text.startswith('"""', i):
+                mode.pop()
+                i += 2
+            elif top == "r" and c == '"':
                 mode.pop()
         elif top in ("s", "t"):
             if c == "#":
@@ -120,6 +130,12 @@ def hashes(text):
             comments.append(i)
             while i + 1 < len(text) and text[i + 1] != "\n":
                 i += 1
+        elif text.startswith('r"""', i) and not (i and (text[i - 1].isalnum() or text[i - 1] == "_")):
+            mode.append("R")
+            i += 3
+        elif text.startswith('r"', i) and not (i and (text[i - 1].isalnum() or text[i - 1] == "_")):
+            mode.append("r")
+            i += 1
         elif text.startswith('"""', i):
             mode.append("t")
             i += 2
@@ -176,7 +192,7 @@ def test_tokens_as_plum_reads_them(sample, tmp_path):
             ok = token in Number
         elif kind in ("STRING", "STRING_HEAD"):
             ok = token in String
-        elif kind in ("STRING_MID", "STRING_TAIL", "FORMAT"):
+        elif kind in ("STRING_MID", "STRING_TAIL", "FORMAT", "FORMAT_HEAD"):
             ok = token in String.Interpol
         elif kind not in ("IDENT", "UNDERSCORE", "ERROR") and sample[offset].islower():
             ok = is_keyword(token)
