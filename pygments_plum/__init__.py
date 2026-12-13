@@ -119,6 +119,10 @@ class PlumLexer(RegexLexer):
             (words(keywords, suffix=r"\b"), Keyword),
             (words(("self", "super"), suffix=r"\b"), Name.Builtin.Pseudo),
             (r"_\b", Keyword.Pseudo),
+            # `step` is a keyword only after a range, `99..=0 step -1`: here,
+            # when a value follows it. `plant step = 2`, `for step in xs`,
+            # `step - 1` and `step and x` keep it a name.
+            (r"step\b(?=[ \t]+(?!(?:and|or|in|is|as)\b)-?[A-Za-z0-9_(])", Keyword),
 
             # Numbers. A fraction needs a digit after the point: `1..5`
             # is a range and `1.max()` a method call.
