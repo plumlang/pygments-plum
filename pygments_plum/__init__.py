@@ -99,6 +99,10 @@ class PlumLexer(RegexLexer):
             # keyword or built-in (`s.len()`, `e.message`).
             (r"(\?\.)(" + IDENT + r")", bygroups(Operator, Name.Attribute)),
             (r"(\.)(" + IDENT + r")", bygroups(Punctuation, Name.Attribute)),
+            # A tuple's item by number, `pair.0`, `pair?.1`: plain digits,
+            # so `nested.0.1` is two items, not the float `0.1`.
+            (r"(\?\.)([0-9]+)", bygroups(Operator, Number.Integer)),
+            (r"(\.)([0-9]+)", bygroups(Punctuation, Number.Integer)),
 
             # Declarations.
             (r"(seed)\b", Keyword.Namespace, "seed"),
@@ -106,6 +110,12 @@ class PlumLexer(RegexLexer):
              bygroups(Keyword.Declaration, Whitespace, Name.Function)),
             (r"(tree|trait|kind)([ \t]+)(" + IDENT + r")",
              bygroups(Keyword.Declaration, Whitespace, Name.Class)),
+            # `root (LOW, HIGH) = ...`, `plant ((x, y), _) = ...`: each name
+            # in the brackets is declared.
+            (r"(root)([ \t]*)(\()",
+             bygroups(Keyword.Declaration, Whitespace, Punctuation), "root-pattern"),
+            (r"(plant)([ \t]*)(\()",
+             bygroups(Keyword.Declaration, Whitespace, Punctuation), "plant-pattern"),
             (r"(root)([ \t]+)(" + IDENT + r")",
              bygroups(Keyword.Declaration, Whitespace, Name.Constant)),
             (r"(plant)([ \t]+)(" + IDENT + r")",
@@ -165,6 +175,20 @@ class PlumLexer(RegexLexer):
             (r"\.{1,2}/[A-Za-z0-9_./-]*", Name.Namespace),
             (IDENT + r"(?:\." + IDENT + r")*", Name.Namespace),
             default("#pop"),
+        ],
+        # The names inside `root (...)` and `plant (...)`, nested brackets
+        # and `_` included.
+        "root-pattern": [
+            (r"\(", Punctuation, "#push"),
+            (r"\)", Punctuation, "#pop"),
+            (IDENT, Name.Constant),
+            include("expr"),
+        ],
+        "plant-pattern": [
+            (r"\(", Punctuation, "#push"),
+            (r"\)", Punctuation, "#pop"),
+            (IDENT, Name.Variable),
+            include("expr"),
         ],
         "escapes": [
             (r'\\(?:[ntr\\"{}0]|u\{[0-9a-fA-F]{1,6}\})', String.Escape),

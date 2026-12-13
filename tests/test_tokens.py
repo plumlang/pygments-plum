@@ -459,3 +459,66 @@ def test_throw_as_a_value():
         (Operator, "??"),
         (Keyword, "throw"),
     ]
+
+
+# Tuples (plumlang 2.4)
+
+
+def test_tuple_items_by_number():
+    assert lex("nested.0.1") == [
+        (Name, "nested"),
+        (Punctuation, "."),
+        (Number.Integer, "0"),
+        (Punctuation, "."),
+        (Number.Integer, "1"),
+    ]
+    assert lex("pair?.1") == [(Name, "pair"), (Operator, "?."), (Number.Integer, "1")]
+    assert lex("0..10") == [(Number.Integer, "0"), (Operator, ".."), (Number.Integer, "10")]
+    assert lex("3.14") == [(Number.Float, "3.14")]
+
+
+def test_tuple_declarations():
+    assert lex("plant ((x, y), _) = p") == [
+        (Keyword.Declaration, "plant"),
+        (Punctuation, "(("),
+        (Name.Variable, "x"),
+        (Punctuation, ","),
+        (Name.Variable, "y"),
+        (Punctuation, "),"),
+        (Name.Variable, "_"),
+        (Punctuation, ")"),
+        (Operator, "="),
+        (Name, "p"),
+    ]
+    assert lex("root (LOW, HIGH) = (1, 10)")[:5] == [
+        (Keyword.Declaration, "root"),
+        (Punctuation, "("),
+        (Name.Constant, "LOW"),
+        (Punctuation, ","),
+        (Name.Constant, "HIGH"),
+    ]
+    # The type after the brackets is highlighted as usual.
+    assert lex("plant (w, h): (float, float) = (2, 3)")[4:8] == [
+        (Name.Variable, "h"),
+        (Punctuation, "):("),
+        (Keyword.Type, "float"),
+        (Punctuation, ","),
+    ]
+
+
+def test_tuple_types_values_and_patterns():
+    kinds_ = kinds("branch divmod(a: int, b: int) -> (int, int) => (a // b, a % b)")
+    assert kinds_["divmod"] is Name.Function and kinds_["int"] is Keyword.Type
+    assert (Keyword.Type, "str") in lex("plant table: map[(int, int), list[(str, float?)]] = {:}")
+    assert lex("for i, (name, size) in xs {")[:4] == [
+        (Keyword, "for"),
+        (Name, "i"),
+        (Punctuation, ",("),
+        (Name, "name"),
+    ]
+    assert lex('match p { (0, _) => "origin" }')[3:7] == [
+        (Number.Integer, "0"),
+        (Punctuation, ","),
+        (Keyword.Pseudo, "_"),
+        (Punctuation, ")"),
+    ]
