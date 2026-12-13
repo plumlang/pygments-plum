@@ -433,3 +433,29 @@ def test_one_line_match_arms():
         (String.Double, '"many"'),
         (Punctuation, ",}"),
     ]
+
+
+# `step` after a range, and throw used as a value (plumlang 2.4)
+
+
+def test_step_after_a_range():
+    assert lex("for n in 99..=0 step -1 {")[6] == (Keyword, "step")
+    assert (Keyword, "step") in lex("list(0..n step k * 2)")
+    tokens = lex("for i in 0..10 step step {")
+    assert tokens[6] == (Keyword, "step") and tokens[7] == (Name, "step")
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["plant step = 2", "for step in steps {", "drop(step - 1)", "if step and done {", "step"],
+)
+def test_step_elsewhere_is_a_name(code):
+    assert (Keyword, "step") not in lex(code)
+
+
+def test_throw_as_a_value():
+    assert lex('maybe ?? throw ValueError("none")')[:3] == [
+        (Name, "maybe"),
+        (Operator, "??"),
+        (Keyword, "throw"),
+    ]

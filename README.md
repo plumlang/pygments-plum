@@ -10,8 +10,9 @@ It highlights:
 
 - **Keywords**: declarations (`plant`, `root`, `branch`, `tree`, `trait`,
   `kind`), `seed` imports with their module paths and aliases, control flow,
-  `and`/`or`/`not`/`in`/`is`/`as`, and the constants `good`, `bad` and
-  `none`.
+  `and`/`or`/`not`/`in`/`is`/`as`, the constants `good`, `bad` and
+  `none`, and `step` after a range (`99..=0 step -1`; elsewhere it is a
+  name).
 - **Names at declarations**: functions and methods after `branch`, trees,
   traits and kinds after their keyword, constants after `root`.
 - **Types and built-ins**: `int`, `str`, `list`, `map`, ...; the built-in
